@@ -1,0 +1,15 @@
+﻿{
+  "short_name": "Bütçem",
+  "name": "Bütçe Takip Uygulaması",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2953/2953361.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "./bütçe.html",
+  "background_color": "#ffffff",
+  "theme_color": "#4a90e2",
+  "display": "standalone"
+}

@@ -1,0 +1,1832 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Bütçem">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2953/2953361.png">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2953/2953361.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kişisel Bütçe Yöneticisi</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js Yüzdelik Eklentisi CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #3498db;
+            --primary-dark: #2980b9;
+            --success: #2ecc71;
+            --success-dark: #27ae60;
+            --danger: #e74c3c;
+            --danger-dark: #c0392b;
+            --warning: #f39c12;
+            --bg: #f4f7f6;
+            --surface: #ffffff;
+            --surface-soft: #f8f9fa;
+            --border: #e3e7eb;
+            --text: #2c3e50;
+            --text-soft: #6c757d;
+            --shadow: 0 8px 25px rgba(0, 0, 0, 0.07);
+        }
+
+        body.dark {
+            --bg: #121820;
+            --surface: #1c2530;
+            --surface-soft: #222d39;
+            --border: #344250;
+            --text: #f1f5f9;
+            --text-soft: #aeb9c5;
+            --shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            min-height: 100vh;
+            transition: background 0.25s, color 0.25s;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: var(--surface);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+            .header h1 {
+                color: var(--text);
+                font-size: 30px;
+            }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            height: 42px;
+            padding: 0 12px;
+            border: 1px solid var(--border);
+            background: var(--surface-soft);
+            color: var(--text);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-weight: 600;
+        }
+
+            .icon-btn:hover {
+                background: var(--primary);
+                color: white;
+                border-color: var(--primary);
+            }
+
+        /* SUMMARY CARDS */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            padding: 20px;
+            border-radius: 12px;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+            .card.income {
+                background: linear-gradient(135deg, #2ecc71, #27ae60);
+            }
+
+            .card.expense {
+                background: linear-gradient(135deg, #e74c3c, #c0392b);
+            }
+
+            .card.balance {
+                background: linear-gradient(135deg, #3498db, #2980b9);
+            }
+
+            .card.count {
+                background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            }
+
+            .card h3 {
+                font-size: 13px;
+                opacity: 0.9;
+                margin-bottom: 8px;
+            }
+
+            .card p {
+                font-size: 25px;
+                font-weight: 700;
+            }
+
+        /* BUDGET */
+        .budget-box {
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .budget-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+
+            .budget-header h3 {
+                font-size: 17px;
+            }
+
+        .budget-input {
+            width: 160px;
+        }
+
+        .progress {
+            width: 100%;
+            height: 13px;
+            background: var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--success);
+            transition: width 0.3s ease;
+        }
+
+            .progress-bar.warning {
+                background: var(--warning);
+            }
+
+            .progress-bar.danger {
+                background: var(--danger);
+            }
+
+        .budget-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--text-soft);
+        }
+
+        /* FORM */
+        form {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1.2fr 1.2fr auto auto;
+            gap: 12px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 42px;
+            cursor: pointer;
+        }
+
+            .checkbox-group input {
+                width: 18px;
+                height: 18px;
+                cursor: pointer;
+            }
+
+        label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-soft);
+            margin-bottom: 6px;
+        }
+
+        input, select, button {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input, select {
+            background: var(--surface);
+            color: var(--text);
+        }
+
+            input:focus, select:focus {
+                border-color: var(--primary);
+            }
+
+        .btn-add {
+            background: var(--primary);
+            color: white;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            height: 42px;
+        }
+
+            .btn-add:hover {
+                background: var(--primary-dark);
+            }
+
+        .btn-cancel {
+            background: var(--danger);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: none;
+            height: 42px;
+        }
+
+        /* CONTROLS */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            flex: 1;
+        }
+
+            .filter-group input, .filter-group select {
+                min-width: 140px;
+            }
+
+        .actions-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-export {
+            background: var(--success-dark);
+            color: white;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+            .btn-export:hover {
+                background: #219150;
+            }
+
+        /* TABLE */
+        .table-responsive {
+            overflow-x: auto;
+            margin-bottom: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            padding: 13px 12px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+        }
+
+        th {
+            background: var(--surface-soft);
+            color: var(--text-soft);
+            font-size: 13px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+            th:hover {
+                color: var(--primary);
+            }
+
+        tr:hover td {
+            background: var(--surface-soft);
+        }
+
+        .type-badge {
+            padding: 5px 9px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .badge-income {
+            background: rgba(46, 204, 113, 0.15);
+            color: #20a45a;
+        }
+
+        .badge-expense {
+            background: rgba(231, 76, 60, 0.15);
+            color: #d63b2c;
+        }
+
+        .badge-recurring {
+            background: rgba(243, 156, 18, 0.15);
+            color: #d35400;
+            margin-left: 5px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-edit, .btn-delete {
+            color: white;
+            border: none;
+            cursor: pointer;
+            padding: 6px 9px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .btn-edit {
+            background: var(--primary);
+        }
+
+        .btn-delete {
+            background: var(--danger);
+        }
+
+        /* PAGINATION */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        /* FILTER SUMMARY */
+        .filter-summary {
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 25px;
+        }
+
+            .filter-summary h3 {
+                margin-bottom: 14px;
+                font-size: 16px;
+            }
+
+        .filtered-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .filtered-card {
+            background: var(--surface);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid;
+        }
+
+            .filtered-card.income {
+                border-color: var(--success);
+            }
+
+            .filtered-card.expense {
+                border-color: var(--danger);
+            }
+
+            .filtered-card.balance {
+                border-color: var(--primary);
+            }
+
+            .filtered-card span {
+                display: block;
+                font-size: 11px;
+                color: var(--text-soft);
+                font-weight: 700;
+                margin-bottom: 5px;
+            }
+
+            .filtered-card strong {
+                font-size: 19px;
+            }
+
+        /* MODERN CHARTS CONTAINER */
+        .charts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+            height: 350px;
+            display: flex;
+            flex-direction: column;
+        }
+
+            .chart-box h3 {
+                margin-bottom: 15px;
+                font-size: 16px;
+            }
+
+        .chart-container {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* MODALS */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            padding: 20px;
+        }
+
+            .modal.active {
+                display: flex;
+            }
+
+        .modal-content {
+            background: var(--surface);
+            color: var(--text);
+            width: 100%;
+            max-width: 450px;
+            padding: 25px;
+            border-radius: 14px;
+        }
+
+            .modal-content h2 {
+                margin-bottom: 15px;
+            }
+
+            .modal-content p {
+                color: var(--text-soft);
+                line-height: 1.6;
+                margin-bottom: 20px;
+            }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-close {
+            background: var(--surface-soft);
+            color: var(--text);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            border: none;
+        }
+
+        .category-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .category-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+            .category-item:last-child {
+                border-bottom: none;
+            }
+
+        /* RESPONSIVE */
+        @media (max-width: 1000px) {
+            form {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 750px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 23px;
+            }
+
+            form {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .charts {
+                grid-template-columns: 1fr;
+            }
+
+            .filtered-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            form {
+                grid-template-columns: 1fr;
+            }
+
+            .controls, .filter-group, .actions-group {
+                flex-direction: column;
+            }
+
+                .filter-group input, .filter-group select, .btn-export {
+                    width: 100%;
+                }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- HEADER -->
+        <div class="header">
+            <h1 id="appTitle">💰 Kişisel Bütçe Yöneticisi</h1>
+
+            <div class="header-actions">
+                <button class="icon-btn" id="jsonExportBtn" title="JSON Yedek Al">💾 Yedek</button>
+                <button class="icon-btn" id="jsonImportBtn" title="JSON Yedek Yükle">📂 Yükle</button>
+                <input type="file" id="jsonFileInput" accept=".json" style="display: none;">
+                <button class="icon-btn" id="catManageBtn" title="Kategori Yönetimi">⚙️ Kategoriler</button>
+                <button class="icon-btn" id="themeBtn" title="Tema değiştir">🌙</button>
+            </div>
+        </div>
+
+        <!-- SUMMARY CARDS -->
+        <div class="cards">
+            <div class="card income">
+                <h3 id="lblTotalIncome">Toplam Gelir</h3>
+                <p id="totalIncome">₺0,00</p>
+            </div>
+            <div class="card expense">
+                <h3 id="lblTotalExpense">Toplam Gider</h3>
+                <p id="totalExpense">₺0,00</p>
+            </div>
+            <div class="card balance">
+                <h3 id="lblNetBalance">Net Bakiye</h3>
+                <p id="netBalance">₺0,00</p>
+            </div>
+            <div class="card count">
+                <h3 id="lblTransactionCount">İşlem Sayısı</h3>
+                <p id="transactionCount">0</p>
+            </div>
+        </div>
+
+        <!-- MONTHLY BUDGET -->
+        <section class="budget-box">
+            <div class="budget-header">
+                <h3 id="budgetTitle">🎯 Aylık Bütçe</h3>
+                <input type="number" id="monthlyBudget" class="budget-input" min="0" step="0.01" placeholder="Bütçe">
+            </div>
+            <div class="progress">
+                <div id="budgetProgress" class="progress-bar"></div>
+            </div>
+            <div class="budget-info">
+                <span id="budgetSpent">Harcanan: ₺0,00</span>
+                <span id="budgetRemaining">Kalan: ₺0,00</span>
+            </div>
+        </section>
+
+        <!-- TRANSACTION FORM -->
+        <form id="transactionForm">
+            <div class="form-group">
+                <label for="title" id="lblDesc">Açıklama</label>
+                <input type="text" id="title" placeholder="Örn: Market alışverişi" maxlength="100" required>
+            </div>
+
+            <div class="form-group">
+                <label for="amount" id="lblAmount">Miktar</label>
+                <input type="number" id="amount" min="0.01" step="0.01" placeholder="0,00" required>
+            </div>
+
+            <div class="form-group">
+                <label for="type" id="lblType">Tür</label>
+                <select id="type">
+                    <option value="income" id="optInc">Gelir</option>
+                    <option value="expense" id="optExp">Gider</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="category" id="lblCategory">Kategori</label>
+                <select id="category"></select>
+            </div>
+
+            <div class="form-group">
+                <label for="date" id="lblDate">Tarih</label>
+                <input type="date" id="date" required>
+            </div>
+
+            <div class="form-group checkbox-group">
+                <input type="checkbox" id="isRecurring">
+                <label for="isRecurring" id="lblRecurring" style="margin-bottom:0;">Tekrarlayan</label>
+            </div>
+
+            <button type="submit" class="btn-add" id="btnAdd">+ İşlem Ekle</button>
+            <button type="button" class="btn-cancel" id="btnCancel" onclick="cancelEdit()">İptal</button>
+        </form>
+
+        <!-- CONTROLS & FILTERS -->
+        <div class="controls">
+            <div class="filter-group">
+                <input type="text" id="searchInput" placeholder="İşlem ara...">
+                <input type="date" id="startDateFilter" title="Başlangıç Tarihi">
+                <input type="date" id="endDateFilter" title="Bitiş Tarihi">
+
+                <select id="filterMonth">
+                    <option value="all">Tüm Aylar</option>
+                </select>
+
+                <select id="filterType">
+                    <option value="all">Tüm Türler</option>
+                    <option value="income">Sadece Gelir</option>
+                    <option value="expense">Sadece Gider</option>
+                </select>
+
+                <select id="filterCategory">
+                    <option value="all">Tüm Kategoriler</option>
+                </select>
+
+                <select id="currencySelect">
+                    <option value="TRY">TRY (₺)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="GBP">GBP (£)</option>
+                </select>
+
+                <select id="langSelect">
+                    <option value="tr">Türkçe 🇹🇷</option>
+                    <option value="en">English 🇬🇧</option>
+                    <option value="fr">Français 🇫🇷</option>
+                    <option value="de">Deutsch 🇩🇪</option>
+                    <option value="es">Español 🇪🇸</option>
+                </select>
+            </div>
+
+            <div class="actions-group">
+                <button class="btn-export" id="btnExport">📊 Excel'e Aktar</button>
+            </div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th id="thDesc" onclick="sortTable('title')">Açıklama ⇳</th>
+                        <th id="thAmount" onclick="sortTable('amountTRY')">Miktar ⇳</th>
+                        <th id="thType" onclick="sortTable('type')">Tür ⇳</th>
+                        <th id="thCategory" onclick="sortTable('category')">Kategori ⇳</th>
+                        <th id="thDate" onclick="sortTable('date')">Tarih ⇳</th>
+                        <th id="thAction">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody id="transactionTableBody"></tbody>
+            </table>
+        </div>
+
+        <!-- PAGINATION -->
+        <div class="pagination">
+            <button class="icon-btn" id="btnPrevPage">◀ Prev</button>
+            <span id="pageIndicator" style="font-size:14px; font-weight:600;">1 / 1</span>
+            <button class="icon-btn" id="btnNextPage">Next ▶</button>
+        </div>
+
+        <!-- FILTER SUMMARY -->
+        <section class="filter-summary">
+            <h3 id="lblFltSummary">🔍 Filtrelenmiş Özet</h3>
+            <div class="filtered-cards">
+                <div class="filtered-card income">
+                    <span id="lblFltInc">FİLTRELENMİŞ GELİR</span>
+                    <strong id="filteredIncome">₺0,00</strong>
+                </div>
+                <div class="filtered-card expense">
+                    <span id="lblFltExp">FİLTRELENMİŞ GİDER</span>
+                    <strong id="filteredExpense">₺0,00</strong>
+                </div>
+                <div class="filtered-card balance">
+                    <span id="lblFltBal">FİLTRELENMİŞ BAKİYE</span>
+                    <strong id="filteredBalance">₺0,00</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHARTS (CHART.JS & YÜZDELİK EKLENTİLİ) -->
+        <div class="charts">
+            <div class="chart-box">
+                <h3 id="incomeExpenseChartTitle">📊 Gelir / Gider</h3>
+                <div class="chart-container">
+                    <canvas id="incomeExpenseChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-box">
+                <h3 id="categoryChartTitle">📊 Gider Kategorileri</h3>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DELETE MODAL -->
+    <div class="modal" id="deleteModal">
+        <div class="modal-content">
+            <h2 id="deleteModalTitle">İşlemi Sil</h2>
+            <p id="deleteModalText">Bu işlemi silmek istediğinize emin misiniz?</p>
+            <div class="modal-buttons">
+                <button class="btn-close" onclick="closeDeleteModal()" id="cancelDeleteBtn">İptal</button>
+                <button class="btn-danger" onclick="confirmDelete()" id="confirmDeleteBtn">Sil</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CATEGORY MANAGEMENT MODAL -->
+    <div class="modal" id="categoryModal">
+        <div class="modal-content">
+            <h2 id="catModalTitle">Kategori Yönetimi</h2>
+            <div style="display:flex; gap:8px; margin-bottom:15px;">
+                <input type="text" id="newCatInput" placeholder="Yeni kategori adı..." style="flex:1;">
+                <button class="btn-add" id="btnAddCategory" style="height:42px;">Ekle</button>
+            </div>
+            <div class="category-list" id="categoryListContainer"></div>
+            <div class="modal-buttons">
+                <button class="btn-close" onclick="closeCategoryModal()">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /* =========================================================
+       AYARLAR & KURLAR (CANLI API ENTEGRASYONLU)
+       ========================================================= */
+
+    let CURRENCY_RATES = {
+        TRY: 1,
+        USD: 0.031,
+        EUR: 0.028,
+        GBP: 0.024
+    };
+
+    const CURRENCY_CONFIG = {
+        TRY: { symbol: "₺", locale: "tr-TR", code: "TRY" },
+        USD: { symbol: "$", locale: "en-US", code: "USD" },
+        EUR: { symbol: "€", locale: "de-DE", code: "EUR" },
+        GBP: { symbol: "£", locale: "en-GB", code: "GBP" }
+    };
+
+    const DEFAULT_CATEGORIES = ["Salary", "Groceries", "Bills", "Entertainment", "Transportation", "Other"];
+
+    /* =========================================================
+       ÇEVİRİLER
+       ========================================================= */
+
+    const translations = {
+        tr: {
+            title: "💰 Kişisel Bütçe Yöneticisi",
+            totalIncome: "Toplam Gelir", totalExpense: "Toplam Gider", netBalance: "Net Bakiye", transactionCount: "İşlem Sayısı",
+            budgetTitle: "🎯 Aylık Bütçe", budgetSpent: "Harcanan", budgetRemaining: "Kalan",
+            desc: "Açıklama", amount: "Miktar", type: "Tür", category: "Kategori", date: "Tarih", action: "İşlem", recurring: "Tekrarlayan",
+            addBtn: "+ İşlem Ekle", updateBtn: "✓ İşlemi Güncelle", cancel: "İptal",
+            search: "İşlem ara...", allMonths: "Tüm Aylar", allTypes: "Tüm Türler", incomeOnly: "Sadece Gelir", expenseOnly: "Sadece Gider", allCategories: "Tüm Kategoriler",
+            export: "📊 Excel'e Aktar", filteredSummary: "🔍 Filtrelenmiş Özet", filteredIncome: "FİLTRELENMİŞ GELİR", filteredExpense: "FİLTRELENMİŞ GİDER", filteredBalance: "FİLTRELENMİŞ BAKİYE",
+            income: "Gelir", expense: "Gider", edit: "Düzenle", delete: "Sil", noData: "İşlem bulunamadı.",
+            incomeExpense: "📊 Gelir / Gider", categoryChart: "📊 Gider Kategorileri", deleteTitle: "İşlemi Sil", deleteText: "Bu işlemi silmek istediğinize emin misiniz?", confirm: "Sil",
+            budgetExceeded: "⚠️ Bütçenizi aştınız!", budgetEmpty: "Bütçe belirlenmedi",
+            catModalTitle: "⚙️ Kategori Yönetimi",
+            months: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
+            cats: { Salary: "Maaş", Groceries: "Market", Bills: "Faturalar", Entertainment: "Eğlence", Transportation: "Ulaşım", Other: "Diğer" }
+        },
+        en: {
+            title: "💰 Personal Budget Manager",
+            totalIncome: "Total Income", totalExpense: "Total Expenses", netBalance: "Net Balance", transactionCount: "Transactions",
+            budgetTitle: "🎯 Monthly Budget", budgetSpent: "Spent", budgetRemaining: "Remaining",
+            desc: "Description", amount: "Amount", type: "Type", category: "Category", date: "Date", action: "Action", recurring: "Recurring",
+            addBtn: "+ Add Transaction", updateBtn: "✓ Update Transaction", cancel: "Cancel",
+            search: "Search transaction...", allMonths: "All Months", allTypes: "All Types", incomeOnly: "Income Only", expenseOnly: "Expense Only", allCategories: "All Categories",
+            export: "📊 Export to Excel", filteredSummary: "🔍 Filtered Summary", filteredIncome: "FILTERED INCOME", filteredExpense: "FILTERED EXPENSE", filteredBalance: "FILTERED BALANCE",
+            income: "Income", expense: "Expense", edit: "Edit", delete: "Delete", noData: "No transactions found.",
+            incomeExpense: "📊 Income / Expenses", categoryChart: "📊 Expense Categories", deleteTitle: "Delete Transaction", deleteText: "Are you sure you want to delete this transaction?", confirm: "Delete",
+            budgetExceeded: "⚠️ Budget exceeded!", budgetEmpty: "No budget set",
+            catModalTitle: "⚙️ Category Management",
+            months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+            cats: { Salary: "Salary", Groceries: "Groceries", Bills: "Bills", Entertainment: "Entertainment", Transportation: "Transportation", Other: "Other" }
+        },
+        fr: {
+            title: "💰 Gestionnaire de Budget Personnel",
+            totalIncome: "Revenus Totaux", totalExpense: "Dépenses Totales", netBalance: "Solde Net", transactionCount: "Transactions",
+            budgetTitle: "🎯 Budget Mensuel", budgetSpent: "Dépensé", budgetRemaining: "Restant",
+            desc: "Description", amount: "Montant", type: "Type", category: "Catégorie", date: "Date", action: "Action", recurring: "Répétitif",
+            addBtn: "+ Ajouter", updateBtn: "✓ Mettre à jour", cancel: "Annuler",
+            search: "Rechercher...", allMonths: "Tous les mois", allTypes: "Tous les types", incomeOnly: "Revenus uniquement", expenseOnly: "Dépenses uniquement", allCategories: "Toutes les catégories",
+            export: "📊 Exporter vers Excel", filteredSummary: "🔍 Résumé filtré", filteredIncome: "REVENU FILTRÉ", filteredExpense: "DÉPENSE FILTRÉE", filteredBalance: "SOLDE FILTRÉ",
+            income: "Revenu", expense: "Dépense", edit: "Modifier", delete: "Supprimer", noData: "Aucune transaction trouvée.",
+            incomeExpense: "📊 Revenus / Dépenses", categoryChart: "📊 Catégories de dépenses", deleteTitle: "Supprimer", deleteText: "Voulez-vous vraiment supprimer cette transaction ?", confirm: "Supprimer",
+            budgetExceeded: "⚠️ Budget dépassé !", budgetEmpty: "Aucun budget défini",
+            catModalTitle: "⚙️ Gestion des catégories",
+            months: ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
+            cats: { Salary: "Salaire", Groceries: "Courses", Bills: "Factures", Entertainment: "Divertissement", Transportation: "Transport", Other: "Autre" }
+        },
+        de: {
+            title: "💰 Persönlicher Budget-Manager",
+            totalIncome: "Gesamteinnahmen", totalExpense: "Gesamtausgaben", netBalance: "Nettoguthaben", transactionCount: "Transaktionen",
+            budgetTitle: "🎯 Monatsbudget", budgetSpent: "Ausgegeben", budgetRemaining: "Verbleibend",
+            desc: "Beschreibung", amount: "Betrag", type: "Typ", category: "Kategorie", date: "Datum", action: "Aktion", recurring: "Wiederkehrend",
+            addBtn: "+ Transaktion hinzufügen", updateBtn: "✓ Aktualisieren", cancel: "Abbrechen",
+            search: "Suchen...", allMonths: "Alle Monate", allTypes: "Alle Typen", incomeOnly: "Nur Einnahmen", expenseOnly: "Nur Ausgaben", allCategories: "Alle Kategorien",
+            export: "📊 Nach Excel exportieren", filteredSummary: "🔍 Gefilterte Übersicht", filteredIncome: "GEFILTERTE EINNAHMEN", filteredExpense: "GEFILTERTE AUSGABEN", filteredBalance: "GEFILTERTES GUTHABEN",
+            income: "Einnahme", expense: "Ausgabe", edit: "Bearbeiten", delete: "Löschen", noData: "Keine Transaktionen gefunden.",
+            incomeExpense: "📊 Einnahmen / Ausgaben", categoryChart: "📊 Ausgabenkategorien", deleteTitle: "Transaktion löschen", deleteText: "Möchten Sie diese Transaktion wirklich löschen?", confirm: "Löschen",
+            budgetExceeded: "⚠️ Budget überschritten!", budgetEmpty: "Kein Budget festgelegt",
+            catModalTitle: "⚙️ Kategorieverwaltung",
+            months: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+            cats: { Salary: "Gehalt", Groceries: "Lebensmittel", Bills: "Rechnungen", Entertainment: "Unterhaltung", Transportation: "Transport", Other: "Sonstiges" }
+        },
+        es: {
+            title: "💰 Gestor de Presupuesto Personal",
+            totalIncome: "Ingresos Totales", totalExpense: "Gastos Totales", netBalance: "Balance Neto", transactionCount: "Transacciones",
+            budgetTitle: "🎯 Presupuesto Mensual", budgetSpent: "Gastado", budgetRemaining: "Restante",
+            desc: "Descripción", amount: "Monto", type: "Tipo", category: "Categoría", date: "Fecha", action: "Acción", recurring: "Recurrente",
+            addBtn: "+ Agregar Transacción", updateBtn: "✓ Actualizar", cancel: "Cancelar",
+            search: "Buscar...", allMonths: "Todos los meses", allTypes: "Todos los tipos", incomeOnly: "Solo ingresos", expenseOnly: "Solo gastos", allCategories: "Todas las categorías",
+            export: "📊 Exportar a Excel", filteredSummary: "🔍 Resumen filtrado", filteredIncome: "INGRESOS FILTRADOS", filteredExpense: "GASTOS FILTRADOS", filteredBalance: "BALANCE FILTRADO",
+            income: "Ingreso", expense: "Gasto", edit: "Editar", delete: "Eliminar", noData: "No se encontraron transacciones.",
+            incomeExpense: "📊 Ingresos / Gastos", categoryChart: "📊 Categorías de gastos", deleteTitle: "Eliminar transacción", deleteText: "¿Está seguro de que desea eliminar esta transacción?", confirm: "Eliminar",
+            budgetExceeded: "⚠️ ¡Presupuesto excedido!", budgetEmpty: "No hay presupuesto",
+            catModalTitle: "⚙️ Gestión de categorías",
+            months: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+            cats: { Salary: "Salario", Groceries: "Compras", Bills: "Facturas", Entertainment: "Entretenimiento", Transportation: "Transporte", Other: "Otros" }
+        }
+    };
+
+    /* =========================================================
+       UYGULAMA VERİLERİ & DURUMU
+       ========================================================= */
+
+    let transactions = loadJSON("budget_transactions", []);
+    let customCategories = loadJSON("budget_custom_categories", []);
+    let currentLanguage = localStorage.getItem("budget_language") || "tr";
+    let currentCurrency = localStorage.getItem("budget_currency") || "TRY";
+
+    let editingId = null;
+    let deletingId = null;
+    let sortColumn = "date";
+    let sortDirection = "desc";
+    let currentPage = 1;
+    const itemsPerPage = 8;
+
+    // CHART.JS ÖRNEKLERİ
+    let barChartInstance = null;
+    let donutChartInstance = null;
+
+    /* =========================================================
+       CANLI DÖVİZ KURU ÇEKME
+       ========================================================= */
+
+    async function fetchLiveExchangeRates() {
+        try {
+            const res = await fetch("https://open.er-api.com/v6/latest/TRY");
+            if (res.ok) {
+                const data = await res.json();
+                if (data && data.rates) {
+                    CURRENCY_RATES.USD = data.rates.USD || CURRENCY_RATES.USD;
+                    CURRENCY_RATES.EUR = data.rates.EUR || CURRENCY_RATES.EUR;
+                    CURRENCY_RATES.GBP = data.rates.GBP || CURRENCY_RATES.GBP;
+                    renderApp();
+                }
+            }
+        } catch (e) {
+            console.log("Canlı kurlar çekilemedi, varsayılan kurlar kullanılıyor.", e);
+        }
+    }
+
+    /* =========================================================
+       LOCAL STORAGE & DOM YARDIMCILARI
+       ========================================================= */
+
+    function loadJSON(key, fallback) {
+        try {
+            const data = localStorage.getItem(key);
+            return data ? JSON.parse(data) : fallback;
+        } catch (error) {
+            console.error("Veri okunamadı:", error);
+            return fallback;
+        }
+    }
+
+    function saveTransactions() {
+        localStorage.setItem("budget_transactions", JSON.stringify(transactions));
+    }
+
+    function saveCustomCategories() {
+        localStorage.setItem("budget_custom_categories", JSON.stringify(customCategories));
+    }
+
+    function $(id) { return document.getElementById(id); }
+    function setText(id, text) { if ($(id)) $(id).textContent = text; }
+
+    /* =========================================================
+       PARA BİRİMİ VE TARİH YARDIMCILARI
+       ========================================================= */
+
+    function convertFromTRY(amountTRY) { return amountTRY * CURRENCY_RATES[currentCurrency]; }
+
+    function formatMoney(amountTRY) {
+        const amount = convertFromTRY(amountTRY);
+        const config = CURRENCY_CONFIG[currentCurrency];
+        return new Intl.NumberFormat(config.locale, {
+            style: "currency",
+            currency: config.code,
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(amount);
+    }
+
+    function getToday() {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, "0");
+        const day = String(today.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    }
+
+    function getMonthKey(date) { return date ? date.substring(0, 7) : ""; }
+
+    /* =========================================================
+       KATEGORİ İŞLEMLERİ
+       ========================================================= */
+
+    function getAllCategories() {
+        return [...DEFAULT_CATEGORIES, ...customCategories];
+    }
+
+    function getCategoryName(category) {
+        const t = translations[currentLanguage];
+        return (t.cats && t.cats[category]) ? t.cats[category] : category;
+    }
+
+    function updateCategoryOptions() {
+        const categories = getAllCategories();
+        const categorySelect = $("category");
+        const filterCategory = $("filterCategory");
+
+        const selectedCat = categorySelect.value;
+        const selectedFlt = filterCategory.value;
+
+        categorySelect.innerHTML = "";
+        filterCategory.innerHTML = `<option value="all">${translations[currentLanguage].allCategories}</option>`;
+
+        categories.forEach(cat => {
+            const opt1 = document.createElement("option");
+            opt1.value = cat;
+            opt1.textContent = getCategoryName(cat);
+            categorySelect.appendChild(opt1);
+
+            const opt2 = document.createElement("option");
+            opt2.value = cat;
+            opt2.textContent = getCategoryName(cat);
+            filterCategory.appendChild(opt2);
+        });
+
+        if (categories.includes(selectedCat)) categorySelect.value = selectedCat;
+        if (categories.includes(selectedFlt)) filterCategory.value = selectedFlt;
+    }
+
+    function renderCategoryModalList() {
+        const container = $("categoryListContainer");
+        container.replaceChildren();
+
+        if (customCategories.length === 0) {
+            container.innerHTML = `<p style="padding:15px; text-align:center; color:var(--text-soft);">Özel kategori yok.</p>`;
+            return;
+        }
+
+        customCategories.forEach((cat, index) => {
+            const item = document.createElement("div");
+            item.className = "category-item";
+
+            const name = document.createElement("span");
+            name.textContent = cat;
+
+            const delBtn = document.createElement("button");
+            delBtn.className = "btn-delete";
+            delBtn.textContent = "Sil";
+            delBtn.onclick = () => {
+                customCategories.splice(index, 1);
+                saveCustomCategories();
+                updateCategoryOptions();
+                renderCategoryModalList();
+                renderApp();
+            };
+
+            item.appendChild(name);
+            item.appendChild(delBtn);
+            container.appendChild(item);
+        });
+    }
+
+    function openCategoryModal() {
+        renderCategoryModalList();
+        $("categoryModal").classList.add("active");
+    }
+
+    function closeCategoryModal() {
+        $("categoryModal").classList.remove("active");
+    }
+
+    $("btnAddCategory").addEventListener("click", () => {
+        const val = $("newCatInput").value.trim();
+        if (val && !getAllCategories().includes(val)) {
+            customCategories.push(val);
+            saveCustomCategories();
+            $("newCatInput").value = "";
+            updateCategoryOptions();
+            renderCategoryModalList();
+            renderApp();
+        }
+    });
+
+    /* =========================================================
+       FİLTRE VE DİL GÜNCELLEMELERİ
+       ========================================================= */
+
+    function updateMonthFilter() {
+        const select = $("filterMonth");
+        const selected = select.value;
+        const months = [...new Set(transactions.map(t => getMonthKey(t.date)).filter(Boolean))].sort().reverse();
+
+        select.innerHTML = `<option value="all">${translations[currentLanguage].allMonths}</option>`;
+
+        months.forEach(month => {
+            const option = document.createElement("option");
+            option.value = month;
+            const [year, monthNumber] = month.split("-");
+            const monthIndex = Number(monthNumber) - 1;
+            const monthName = translations[currentLanguage].months[monthIndex] || monthNumber;
+            option.textContent = `${monthName} ${year}`;
+            select.appendChild(option);
+        });
+
+        if (months.includes(selected)) select.value = selected;
+    }
+
+    function changeLanguage() {
+        currentLanguage = $("langSelect").value;
+        localStorage.setItem("budget_language", currentLanguage);
+        applyLanguage();
+        renderApp();
+    }
+
+    function applyLanguage() {
+        const t = translations[currentLanguage];
+        document.documentElement.lang = currentLanguage;
+
+        setText("appTitle", t.title);
+        setText("lblTotalIncome", t.totalIncome);
+        setText("lblTotalExpense", t.totalExpense);
+        setText("lblNetBalance", t.netBalance);
+        setText("lblTransactionCount", t.transactionCount);
+        setText("budgetTitle", t.budgetTitle);
+        setText("lblDesc", t.desc);
+        setText("lblAmount", t.amount);
+        setText("lblType", t.type);
+        setText("lblCategory", t.category);
+        setText("lblDate", t.date);
+        setText("lblRecurring", t.recurring);
+        setText("thAction", t.action);
+
+        setText("btnAdd", editingId !== null ? t.updateBtn : t.addBtn);
+        setText("btnCancel", t.cancel);
+        $("searchInput").placeholder = t.search;
+        setText("btnExport", t.export);
+
+        setText("lblFltSummary", t.filteredSummary);
+        setText("lblFltInc", t.filteredIncome);
+        setText("lblFltExp", t.filteredExpense);
+        setText("lblFltBal", t.filteredBalance);
+        setText("incomeExpenseChartTitle", t.incomeExpense);
+        setText("categoryChartTitle", t.categoryChart);
+        setText("catModalTitle", t.catModalTitle);
+
+        $("optInc").textContent = t.income;
+        $("optExp").textContent = t.expense;
+
+        updateCategoryOptions();
+        updateMonthFilter();
+    }
+
+    /* =========================================================
+       TEMA
+       ========================================================= */
+
+    function loadTheme() {
+        const theme = localStorage.getItem("budget_theme") || "light";
+        document.body.classList.toggle("dark", theme === "dark");
+        $("themeBtn").textContent = theme === "dark" ? "☀️" : "🌙";
+    }
+
+    function toggleTheme() {
+        const isDark = document.body.classList.toggle("dark");
+        localStorage.setItem("budget_theme", isDark ? "dark" : "light");
+        $("themeBtn").textContent = isDark ? "☀️" : "🌙";
+        renderCharts();
+    }
+
+    /* =========================================================
+       BÜTÇE
+       ========================================================= */
+
+    function getBudgetKey() {
+        const selectedMonth = $("filterMonth").value;
+        if (selectedMonth !== "all") return `budget_${selectedMonth}`;
+        return `budget_${getMonthKey(getToday())}`;
+    }
+
+    function getBudget() { return Number(localStorage.getItem(getBudgetKey()) || 0); }
+
+    function saveBudget() {
+        const value = Number($("monthlyBudget").value) || 0;
+        localStorage.setItem(getBudgetKey(), String(value));
+        renderApp();
+    }
+
+    function updateBudget() {
+        const budget = getBudget();
+        const selectedMonth = $("filterMonth").value;
+        let expense = 0;
+
+        transactions.forEach(transaction => {
+            if (transaction.type === "expense" && (selectedMonth === "all" || getMonthKey(transaction.date) === selectedMonth)) {
+                expense += transaction.amountTRY;
+            }
+        });
+
+        $("monthlyBudget").value = budget > 0 ? budget : "";
+
+        if (budget <= 0) {
+            $("budgetProgress").style.width = "0%";
+            setText("budgetSpent", translations[currentLanguage].budgetEmpty);
+            setText("budgetRemaining", "");
+            return;
+        }
+
+        const percentage = Math.min((expense / budget) * 100, 100);
+        $("budgetProgress").style.width = `${percentage}%`;
+        $("budgetProgress").classList.remove("warning", "danger");
+
+        if (percentage >= 100) $("budgetProgress").classList.add("danger");
+        else if (percentage >= 80) $("budgetProgress").classList.add("warning");
+
+        const remaining = budget - expense;
+        setText("budgetSpent", `${translations[currentLanguage].budgetSpent}: ${formatMoney(expense)}`);
+        setText("budgetRemaining", remaining >= 0
+            ? `${translations[currentLanguage].budgetRemaining}: ${formatMoney(remaining)}`
+            : translations[currentLanguage].budgetExceeded
+        );
+    }
+
+    /* =========================================================
+       FORM İŞLEMLERİ
+       ========================================================= */
+
+    $("transactionForm").addEventListener("submit", function(e) {
+        e.preventDefault();
+        const title = $("title").value.trim();
+        const amount = Number($("amount").value);
+        const type = $("type").value;
+        const category = $("category").value;
+        const date = $("date").value;
+        const isRecurring = $("isRecurring").checked;
+
+        if (!title || !amount || amount <= 0 || !date) return;
+
+        if (editingId !== null) {
+            const transaction = transactions.find(t => t.id === editingId);
+            if (transaction) {
+                transaction.title = title;
+                transaction.amountTRY = amount / CURRENCY_RATES[currentCurrency];
+                transaction.type = type;
+                transaction.category = category;
+                transaction.date = date;
+                transaction.isRecurring = isRecurring;
+            }
+            editingId = null;
+        } else {
+            transactions.push({
+                id: Date.now() + Math.random(),
+                title,
+                amountTRY: amount / CURRENCY_RATES[currentCurrency],
+                type,
+                category,
+                date,
+                isRecurring
+            });
+        }
+
+        saveTransactions();
+        resetForm();
+        updateMonthFilter();
+        renderApp();
+    });
+
+    function resetForm() {
+        $("transactionForm").reset();
+        $("date").value = getToday();
+        editingId = null;
+        $("btnCancel").style.display = "none";
+        applyLanguage();
+    }
+
+    function cancelEdit() { resetForm(); }
+
+    function editTransaction(id) {
+        const transaction = transactions.find(t => t.id === id);
+        if (!transaction) return;
+
+        editingId = id;
+        $("title").value = transaction.title;
+        $("amount").value = (transaction.amountTRY * CURRENCY_RATES[currentCurrency]).toFixed(2);
+        $("type").value = transaction.type;
+        $("category").value = transaction.category;
+        $("date").value = transaction.date;
+        $("isRecurring").checked = !!transaction.isRecurring;
+
+        $("btnCancel").style.display = "block";
+        applyLanguage();
+        $("title").focus();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* =========================================================
+       SİLME MODALI
+       ========================================================= */
+
+    function deleteTransaction(id) {
+        deletingId = id;
+        $("deleteModal").classList.add("active");
+        const t = translations[currentLanguage];
+        setText("deleteModalTitle", t.deleteTitle);
+        setText("deleteModalText", t.deleteText);
+        setText("cancelDeleteBtn", t.cancel);
+        setText("confirmDeleteBtn", t.confirm);
+    }
+
+    function closeDeleteModal() {
+        deletingId = null;
+        $("deleteModal").classList.remove("active");
+    }
+
+    function confirmDelete() {
+        if (deletingId === null) return;
+        transactions = transactions.filter(t => t.id !== deletingId);
+        saveTransactions();
+        closeDeleteModal();
+        updateMonthFilter();
+        renderApp();
+    }
+
+    /* =========================================================
+       FİLTRELEME & SIRALAMA
+       ========================================================= */
+
+    function sortTable(column) {
+        if (sortColumn === column) {
+            sortDirection = sortDirection === "asc" ? "desc" : "asc";
+        } else {
+            sortColumn = column;
+            sortDirection = "asc";
+        }
+        renderApp();
+    }
+
+    function getFilteredTransactions() {
+        const search = $("searchInput").value.trim().toLocaleLowerCase(currentLanguage === "tr" ? "tr-TR" : undefined);
+        const type = $("filterType").value;
+        const category = $("filterCategory").value;
+        const month = $("filterMonth").value;
+        const startDate = $("startDateFilter").value;
+        const endDate = $("endDateFilter").value;
+
+        let filtered = transactions.filter(t => {
+            const title = t.title.toLocaleLowerCase(currentLanguage === "tr" ? "tr-TR" : undefined);
+            const categoryName = getCategoryName(t.category).toLocaleLowerCase(currentLanguage === "tr" ? "tr-TR" : undefined);
+
+            const matchesSearch = !search || title.includes(search) || categoryName.includes(search);
+            const matchesType = type === "all" || t.type === type;
+            const matchesCategory = category === "all" || t.category === category;
+            const matchesMonth = month === "all" || getMonthKey(t.date) === month;
+            const matchesStartDate = !startDate || t.date >= startDate;
+            const matchesEndDate = !endDate || t.date <= endDate;
+
+            return matchesSearch && matchesType && matchesCategory && matchesMonth && matchesStartDate && matchesEndDate;
+        });
+
+        filtered.sort((a, b) => {
+            let valA = a[sortColumn];
+            let valB = b[sortColumn];
+
+            if (sortColumn === "amountTRY") {
+                valA = Number(valA);
+                valB = Number(valB);
+            } else {
+                valA = String(valA).toLowerCase();
+                valB = String(valB).toLowerCase();
+            }
+
+            if (valA < valB) return sortDirection === "asc" ? -1 : 1;
+            if (valA > valB) return sortDirection === "asc" ? 1 : -1;
+            return 0;
+        });
+
+        return filtered;
+    }
+
+    /* =========================================================
+       TABLO VE SAYFALAMA RENDER
+       ========================================================= */
+
+    function renderTable(filteredTransactions) {
+        const tbody = $("transactionTableBody");
+        tbody.replaceChildren();
+        const t = translations[currentLanguage];
+
+        if (filteredTransactions.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.className = "empty-msg";
+            cell.textContent = t.noData;
+            row.appendChild(cell);
+            tbody.appendChild(row);
+            return;
+        }
+
+        const totalPages = Math.ceil(filteredTransactions.length / itemsPerPage) || 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const startIdx = (currentPage - 1) * itemsPerPage;
+        const paginatedItems = filteredTransactions.slice(startIdx, startIdx + itemsPerPage);
+
+        setText("pageIndicator", `${currentPage} / ${totalPages}`);
+
+        paginatedItems.forEach(transaction => {
+            const row = document.createElement("tr");
+
+            // Description
+            const titleCell = document.createElement("td");
+            const titleStrong = document.createElement("strong");
+            titleStrong.textContent = transaction.title;
+            titleCell.appendChild(titleStrong);
+
+            if (transaction.isRecurring) {
+                const recBadge = document.createElement("span");
+                recBadge.className = "type-badge badge-recurring";
+                recBadge.textContent = "🔄 " + t.recurring;
+                titleCell.appendChild(recBadge);
+            }
+
+            // Amount
+            const amountCell = document.createElement("td");
+            amountCell.textContent = (transaction.type === "income" ? "+" : "-") + formatMoney(transaction.amountTRY);
+            amountCell.style.color = transaction.type === "income" ? "#2ecc71" : "#e74c3c";
+            amountCell.style.fontWeight = "700";
+
+            // Type
+            const typeCell = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = "type-badge " + (transaction.type === "income" ? "badge-income" : "badge-expense");
+            badge.textContent = transaction.type === "income" ? t.income : t.expense;
+            typeCell.appendChild(badge);
+
+            // Category
+            const categoryCell = document.createElement("td");
+            categoryCell.textContent = getCategoryName(transaction.category);
+
+            // Date
+            const dateCell = document.createElement("td");
+            dateCell.textContent = transaction.date;
+
+            // Actions
+            const actionCell = document.createElement("td");
+            const actions = document.createElement("div");
+            actions.className = "actions";
+
+            const editButton = document.createElement("button");
+            editButton.className = "btn-edit";
+            editButton.textContent = "✏️ " + t.edit;
+            editButton.onclick = () => editTransaction(transaction.id);
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "btn-delete";
+            deleteButton.textContent = "🗑️ " + t.delete;
+            deleteButton.onclick = () => deleteTransaction(transaction.id);
+
+            actions.appendChild(editButton);
+            actions.appendChild(deleteButton);
+            actionCell.appendChild(actions);
+
+            row.appendChild(titleCell);
+            row.appendChild(amountCell);
+            row.appendChild(typeCell);
+            row.appendChild(categoryCell);
+            row.appendChild(dateCell);
+            row.appendChild(actionCell);
+
+            tbody.appendChild(row);
+        });
+    }
+
+    $("btnPrevPage").addEventListener("click", () => {
+        if (currentPage > 1) { currentPage--; renderApp(); }
+    });
+
+    $("btnNextPage").addEventListener("click", () => {
+        const filtered = getFilteredTransactions();
+        const totalPages = Math.ceil(filtered.length / itemsPerPage);
+        if (currentPage < totalPages) { currentPage++; renderApp(); }
+    });
+
+    /* =========================================================
+       HESAPLAMALAR
+       ========================================================= */
+
+    function calculateTotals(data) {
+        let income = 0, expense = 0;
+        data.forEach(t => {
+            if (t.type === "income") income += t.amountTRY;
+            else expense += t.amountTRY;
+        });
+        return { income, expense, balance: income - expense };
+    }
+
+    function renderTotals(filteredTransactions) {
+        const global = calculateTotals(transactions);
+        const filtered = calculateTotals(filteredTransactions);
+
+        $("totalIncome").textContent = formatMoney(global.income);
+        $("totalExpense").textContent = formatMoney(global.expense);
+        $("netBalance").textContent = formatMoney(global.balance);
+        $("transactionCount").textContent = transactions.length;
+
+        $("filteredIncome").textContent = formatMoney(filtered.income);
+        $("filteredExpense").textContent = formatMoney(filtered.expense);
+        $("filteredBalance").textContent = formatMoney(filtered.balance);
+    }
+
+    /* =========================================================
+       YÜZDELİK EKLENTİLİ CHART.JS GRAFİKLERİ
+       ========================================================= */
+
+    function renderCharts() {
+        // Eklentiyi Chart.js yapısına kaydet
+        Chart.register(ChartDataLabels);
+
+        const t = translations[currentLanguage];
+        const filtered = getFilteredTransactions();
+        const totals = calculateTotals(filtered);
+        const isDark = document.body.classList.contains("dark");
+        const textColor = isDark ? "#f1f5f9" : "#2c3e50";
+
+        // 1. BAR CHART (Gelir / Gider + % Oranı)
+        const barCtx = $("incomeExpenseChart").getContext("2d");
+        if (barChartInstance) barChartInstance.destroy();
+
+        const grandTotal = totals.income + totals.expense;
+
+        barChartInstance = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: [t.income, t.expense],
+                datasets: [{
+                    data: [convertFromTRY(totals.income), convertFromTRY(totals.expense)],
+                    backgroundColor: ['rgba(46, 204, 113, 0.85)', 'rgba(231, 76, 60, 0.85)'],
+                    borderColor: ['#2ecc71', '#e74c3c'],
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    // Barların üstüne Yüzde Etiketi Yazdırma
+                    datalabels: {
+                        anchor: 'end',
+                        align: 'top',
+                        color: textColor,
+                        font: { weight: 'bold', size: 12 },
+                        formatter: (value, ctx) => {
+                            if (!grandTotal || value === 0) return '';
+                            const rawTRY = ctx.dataIndex === 0 ? totals.income : totals.expense;
+                            const percentage = ((rawTRY / grandTotal) * 100).toFixed(1);
+                            return `%${percentage}`;
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) => ` ${context.dataset.data[context.dataIndex].toLocaleString(CURRENCY_CONFIG[currentCurrency].locale, { style: 'currency', currency: currentCurrency })}`
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: textColor,
+                            callback: (value) => value.toLocaleString(CURRENCY_CONFIG[currentCurrency].locale, { style: 'currency', currency: currentCurrency, maximumFractionDigits: 0 })
+                        },
+                        grid: { color: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }
+                    },
+                    x: {
+                        ticks: { color: textColor, font: { weight: 'bold' } },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // 2. DONUT CHART (Gider Kategorileri + Dilim İçi % Oranı)
+        const donutCtx = $("categoryChart").getContext("2d");
+        const expenseFiltered = filtered.filter(tr => tr.type === "expense");
+        const categoryMap = {};
+
+        expenseFiltered.forEach(tr => {
+            const catName = getCategoryName(tr.category);
+            categoryMap[catName] = (categoryMap[catName] || 0) + convertFromTRY(tr.amountTRY);
+        });
+
+        const labels = Object.keys(categoryMap);
+        const data = Object.values(categoryMap);
+        const totalExpenseCategory = data.reduce((a, b) => a + b, 0);
+
+        if (donutChartInstance) donutChartInstance.destroy();
+
+        donutChartInstance = new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: labels.length ? labels : [t.noData],
+                datasets: [{
+                    data: data.length ? data : [1],
+                    backgroundColor: data.length ? [
+                        '#3498db', '#2ecc71', '#e74c3c', '#f1c40f',
+                        '#9b59b6', '#e67e22', '#1abc9c', '#34495e'
+                    ] : [isDark ? '#344250' : '#e3e7eb'],
+                    borderWidth: 2,
+                    borderColor: isDark ? '#1c2530' : '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '68%',
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            color: textColor,
+                            boxWidth: 12,
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    },
+                    // Pasta Dilimlerinin İçine Yüzde Yazdırma
+                    datalabels: {
+                        color: '#ffffff',
+                        font: { weight: 'bold', size: 11 },
+                        formatter: (value) => {
+                            if (!totalExpenseCategory || !data.length) return '';
+                            const percentage = ((value / totalExpenseCategory) * 100).toFixed(1);
+                            return percentage > 3 ? `%${percentage}` : '';
+                        }
+                    },
+                    tooltip: {
+                        enabled: data.length > 0,
+                        callbacks: {
+                            label: (context) => ` ${context.label}: ${context.raw.toLocaleString(CURRENCY_CONFIG[currentCurrency].locale, { style: 'currency', currency: currentCurrency })}`
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /* =========================================================
+       EXCEL & JSON AKTARIM
+       ========================================================= */
+
+    function escapeCSV(val) { return `"${String(val).replace(/"/g, '""')}"`; }
+
+    function exportToExcel() {
+        if (transactions.length === 0) return alert(translations[currentLanguage].noData);
+        const t = translations[currentLanguage];
+        const rows = [[t.desc, t.amount, t.type, t.category, t.date, t.recurring]];
+
+        transactions.forEach(tr => {
+            rows.push([
+                tr.title,
+                (tr.amountTRY * CURRENCY_RATES[currentCurrency]).toFixed(2),
+                tr.type === "income" ? t.income : t.expense,
+                getCategoryName(tr.category),
+                tr.date,
+                tr.isRecurring ? "Evet" : "Hayır"
+            ]);
+        });
+
+        const csv = "\uFEFF" + rows.map(r => r.map(escapeCSV).join(";")).join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `butce_raporu_${getToday()}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+
+    $("jsonExportBtn").addEventListener("click", () => {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(transactions, null, 2));
+        const dlAnchor = document.createElement("a");
+        dlAnchor.setAttribute("href", dataStr);
+        dlAnchor.setAttribute("download", `butce_yedek_${getToday()}.json`);
+        document.body.appendChild(dlAnchor);
+        dlAnchor.click();
+        dlAnchor.remove();
+    });
+
+    $("jsonImportBtn").addEventListener("click", () => $("jsonFileInput").click());
+
+    $("jsonFileInput").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const imported = JSON.parse(event.target.result);
+                if (Array.isArray(imported)) {
+                    transactions = imported;
+                    saveTransactions();
+                    updateMonthFilter();
+                    renderApp();
+                    alert("Yedek başarıyla yüklendi!");
+                } else alert("Geçersiz yedek biçimi.");
+            } catch (err) { alert("Dosya okunamadı."); }
+        };
+        reader.readAsText(file);
+    });
+
+    /* =========================================================
+       ANA RENDER & EVENTLER
+       ========================================================= */
+
+    function renderApp() {
+        updateMonthFilter();
+        const filtered = getFilteredTransactions();
+        renderTable(filtered);
+        renderTotals(filtered);
+        updateBudget();
+        renderCharts();
+    }
+
+    $("searchInput").addEventListener("input", () => { currentPage = 1; renderApp(); });
+    $("startDateFilter").addEventListener("change", () => { currentPage = 1; renderApp(); });
+    $("endDateFilter").addEventListener("change", () => { currentPage = 1; renderApp(); });
+    $("filterMonth").addEventListener("change", () => { currentPage = 1; renderApp(); });
+    $("filterType").addEventListener("change", () => { currentPage = 1; renderApp(); });
+    $("filterCategory").addEventListener("change", () => { currentPage = 1; renderApp(); });
+
+    $("currencySelect").addEventListener("change", function() {
+        currentCurrency = this.value;
+        localStorage.setItem("budget_currency", currentCurrency);
+        if (editingId !== null) {
+            const tr = transactions.find(t => t.id === editingId);
+            if (tr) $("amount").value = (tr.amountTRY * CURRENCY_RATES[currentCurrency]).toFixed(2);
+        }
+        renderApp();
+    });
+
+    $("langSelect").addEventListener("change", changeLanguage);
+    $("themeBtn").addEventListener("click", toggleTheme);
+    $("monthlyBudget").addEventListener("change", saveBudget);
+    $("btnExport").addEventListener("click", exportToExcel);
+    $("catManageBtn").addEventListener("click", openCategoryModal);
+
+    $("deleteModal").addEventListener("click", (e) => {
+        if (e.target === $("deleteModal")) closeDeleteModal();
+    });
+
+    $("categoryModal").addEventListener("click", (e) => {
+        if (e.target === $("categoryModal")) closeCategoryModal();
+    });
+
+    /* =========================================================
+       BAŞLANGIÇ
+       ========================================================= */
+
+    transactions = transactions.map(t => {
+        if (typeof t.amountTRY !== "number") t.amountTRY = Number(t.amount) || 0;
+        return t;
+    });
+    saveTransactions();
+
+    $("langSelect").value = currentLanguage;
+    $("currencySelect").value = currentCurrency;
+    $("date").value = getToday();
+
+    loadTheme();
+    applyLanguage();
+    fetchLiveExchangeRates();
+    renderApp();
+
+    </script>
+</body>
+</html>
